@@ -4,6 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SomniSync - Sleep and heart health</title>
+  <script>
+    (function () {
+      const current = new URL(window.location.href);
+      const isLandingPage = current.pathname === '/' || current.pathname.endsWith('/index.html');
+      if (isLandingPage && !current.searchParams.get('legacy')) {
+        const target = new URL('somnisync_v2.html', current.href);
+        if (target.href !== current.href) {
+          window.location.replace(target.href);
+          return;
+        }
+      }
+    })();
+  </script>
 
   <!-- CDN Libraries -->
   <link rel="preconnect" href="https://fonts.googleapis.com">

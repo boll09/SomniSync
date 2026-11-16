@@ -37,6 +37,7 @@ const CONFIG = Object.freeze({
   port: Number(process.env.PORT || "3000"),
   host: process.env.HOST || (process.env.ALLOW_REMOTE === "true" ? "0.0.0.0" : "127.0.0.1"),
   allowRemote: process.env.ALLOW_REMOTE === "true",
+  readingIntervalMs: 1000,
   escalationDelaySeconds: 15,
 });
 
@@ -83,6 +84,7 @@ function getCallModeStatus() {
     mode: callMode,
     liveAvailable: !unavailableReason,
     locked: state === "EMERGENCY",
+    callInProgress: Boolean(activeTelegramCall),
     ...(unavailableReason ? { unavailableReason } : {}),
   };
 }
@@ -121,20 +123,10 @@ function getTelegramConfigError() {
   return "";
 }
 
-async function placeEmergencyCall() {
-  log("15 seconds elapsed; emergency escalation is active.");
-  if (callMode === "dry-run") {
-    log("DRY RUN: no Telegram call was placed.");
-    broadcast({ event: "call-status", status: "dry-run", message: "Demo only · no Telegram call placed" });
-    return;
-  }
-
+function startTelegramCall() {
+  if (activeTelegramCall) return "A Telegram call is already in progress.";
   const configError = getTelegramConfigError();
-  if (configError) {
-    log(`Telegram call not placed: ${configError}`);
-    broadcast({ event: "call-status", status: "error", message: configError });
-    return;
-  }
+  if (configError) return configError;
 
   broadcast({ event: "call-status", status: "placing", message: `Starting a Telegram call to ${CONFIG.telegramCallTo}…` });
   const child = spawn(CONFIG.pythonPath, [CONFIG.telegramCallScript, "--call"], {
@@ -149,7 +141,10 @@ async function placeEmergencyCall() {
     windowsHide: true,
   });
   activeTelegramCall = child;
+  broadcast(getCallModeStatus());
   let stdoutBuffer = "";
+  let errorReported = false;
+  let spawnFailed = false;
   child.stdout.setEncoding("utf8");
   child.stdout.on("data", (chunk) => {
     stdoutBuffer += chunk;
@@ -159,6 +154,7 @@ async function placeEmergencyCall() {
       try {
         const event = JSON.parse(line);
         if (event && event.status && event.message) {
+          if (event.status === "error") errorReported = true;
           log(`Telegram call: ${event.message}`);
           broadcast({ event: "call-status", status: event.status, message: event.message });
         }
@@ -173,17 +169,38 @@ async function placeEmergencyCall() {
     if (details) log(`Telegram call detail: ${details}`);
   });
   child.on("error", (error) => {
+    spawnFailed = true;
     log(`Telegram call could not start: ${error.message}`);
     broadcast({ event: "call-status", status: "error", message: "Could not start the Telegram call service." });
     activeTelegramCall = null;
+    broadcast(getCallModeStatus());
   });
-  child.on("exit", (code) => {
+  child.on("close", (code) => {
     if (activeTelegramCall === child) activeTelegramCall = null;
-    if (code !== 0 && state !== "NORMAL") {
+    if (code !== 0 && !errorReported && !spawnFailed) {
       log(`Telegram call process ended with code ${code}.`);
       broadcast({ event: "call-status", status: "error", message: "Telegram call ended before it could be completed. Check the server log." });
+    } else if (code === 0 && latestCallStatus && latestCallStatus.status !== "cancelled") {
+      broadcast({ event: "call-status", status: "completed", message: "Telegram call finished." });
     }
+    broadcast(getCallModeStatus());
   });
+  return "";
+}
+
+function placeEmergencyCall() {
+  log("15 seconds elapsed; emergency escalation is active.");
+  if (callMode === "dry-run") {
+    log("DRY RUN: no Telegram call was placed.");
+    broadcast({ event: "call-status", status: "dry-run", message: "Demo only · no Telegram call placed" });
+    return;
+  }
+
+  const error = startTelegramCall();
+  if (error) {
+    log(`Telegram call not placed: ${error}`);
+    broadcast({ event: "call-status", status: "error", message: error });
+  }
 }
 
 function enterEmergency() {
@@ -428,7 +445,29 @@ const server = http.createServer((request, response) => {
         mode: callMode,
         liveAvailable: !getTelegramConfigError(),
         locked: state === "EMERGENCY",
+        callInProgress: Boolean(activeTelegramCall),
       });
+    });
+    return;
+  }
+
+  if (request.method === "POST" && pathname === "/api/telegram/call") {
+    if (state === "EMERGENCY") {
+      sendJson(response, 409, { error: "Wait for the emergency countdown or cancel it before starting a direct call." });
+      return;
+    }
+    if (callMode !== "live") {
+      sendJson(response, 409, { error: "Select Telegram call mode before starting a live call." });
+      return;
+    }
+    const error = startTelegramCall();
+    if (error) {
+      sendJson(response, activeTelegramCall ? 409 : 503, { error });
+      return;
+    }
+    sendJson(response, 202, {
+      status: "placing",
+      message: `Calling ${CONFIG.telegramCallTo} on Telegram…`,
     });
     return;
   }

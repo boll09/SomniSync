@@ -27,6 +27,9 @@ import ntgcalls
 
 ROOT = Path(__file__).resolve().parent
 SESSION_NAME = "somnisync_telegram_user"
+SESSION_PATH = Path(
+    os.environ.get("TELEGRAM_SESSION_PATH", str(ROOT / f"{SESSION_NAME}.session"))
+).expanduser().resolve()
 ALERT_FILE = Path(os.environ.get("TELEGRAM_ALERT_FILE", str(ROOT / "somnisync_emergency.wav")))
 SESSION_STRING = os.environ.get("TELEGRAM_SESSION_STRING", "").strip()
 CALL_TIMEOUT_SECONDS = 40
@@ -45,11 +48,11 @@ def client_from_env() -> Client:
     if not api_id.isdigit() or len(api_hash) != 32:
         raise RuntimeError("Telegram API ID/API hash are missing or invalid.")
     return Client(
-        SESSION_NAME,
+        SESSION_PATH.stem,
         api_id=int(api_id),
         api_hash=api_hash,
         session_string=SESSION_STRING or None,
-        workdir=str(ROOT),
+        workdir=str(SESSION_PATH.parent),
         no_updates=False,
     )
 
@@ -254,6 +257,7 @@ async def call_recipient() -> None:
         g_a_hash = await ntg.init_exchange(
             user_id,
             ntgcalls.DhConfig(dh.g, dh.p, dh.random),
+            None,
         )
         result = await client.invoke(
             functions.phone.RequestCall(
@@ -371,8 +375,8 @@ async def main() -> int:
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--login", action="store_true")
-    mode.add_argument("--export-session", action="store_true", help="Print a deployable session string after login.")
     mode.add_argument("--call", action="store_true")
+    parser.add_argument("--export-session", action="store_true", help="Print a deployable session string after login.")
     args = parser.parse_args()
 
     if args.export_session and not args.login:

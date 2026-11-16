@@ -28,6 +28,6 @@ The container listens on `0.0.0.0:$PORT` and exposes `GET /healthz` for the plat
 
 ## Railway / Render
 
-Create a service from the GitHub repository and choose Dockerfile deployment. Set the variables above as secrets, expose port `3000` (or use the platform-provided `PORT`), and set the health check path to `/healthz`. Open the service URL, select **Telegram call**, then trigger an alert.
+Create a service from the GitHub repository and choose Dockerfile deployment. Set the variables above as secrets, expose port `3000` (or use the platform-provided `PORT`), and set the health check path to `/healthz`. Open the service URL and select **Telegram call**. Use **Call Telegram now** for an immediate outgoing call, or trigger an alert to place the call after its 15-second countdown.
 
-A real call is placed only after the 15-second countdown and only when the recipient accepts the Telegram user-to-user call. GitHub Pages alone cannot run this backend.
+A direct call starts immediately; an alert-triggered call starts after the 15-second countdown. In both cases the recipient must accept the Telegram user-to-user call before the emergency voice alert plays. This feature cannot dial regular phone numbers, and GitHub Pages alone cannot run this backend.

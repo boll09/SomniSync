@@ -2136,6 +2136,10 @@
         <p id="callModeHelp" class="text-xs leading-snug text-slate-500" role="status" aria-live="polite">Dry-run is selected. No Telegram call will be placed.</p>
       </fieldset>
 
+      <button type="button" id="callTelegramNowBtn" onclick="SimBridge.callTelegramNow()" disabled class="w-full min-h-11 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold transition" aria-label="Call the configured Telegram recipient now">
+        Call Telegram now
+      </button>
+
       <!-- 2 Big Action Buttons -->
       <div class="grid grid-cols-1 gap-2">
         <button type="button" onclick="StateMachine.setState('emergency')" class="w-full py-2.5 px-3 rounded-xl bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white font-bold text-xs transition flex items-center justify-center gap-1.5">
@@ -4600,15 +4604,18 @@
       callMode: 'dry-run',
       liveAvailable: false,
       callModeLocked: false,
+      callInProgress: false,
 
-      renderCallMode(mode = this.callMode, liveAvailable = this.liveAvailable, reason = '', locked = this.callModeLocked) {
+      renderCallMode(mode = this.callMode, liveAvailable = this.liveAvailable, reason = '', locked = this.callModeLocked, callInProgress = this.callInProgress) {
         this.callMode = mode;
         this.liveAvailable = liveAvailable;
         this.callModeLocked = locked;
+        this.callInProgress = callInProgress;
         const dryRunInput = document.getElementById('callModeDryRun');
         const liveInput = document.getElementById('callModeLive');
         const controls = document.getElementById('callModeControls');
         const help = document.getElementById('callModeHelp');
+        const callNowButton = document.getElementById('callTelegramNowBtn');
         if (!dryRunInput || !liveInput || !controls || !help) return;
 
         dryRunInput.checked = mode === 'dry-run';
@@ -4617,10 +4624,13 @@
         liveInput.disabled = !liveAvailable || isLocked;
         dryRunInput.disabled = isLocked;
         controls.disabled = !this.connected || isLocked;
+        if (callNowButton) {
+          callNowButton.disabled = !this.connected || !liveAvailable || mode !== 'live' || isLocked || callInProgress;
+        }
         if (mode === 'live') {
           help.textContent = StateMachine.currentState === 'autopilot'
             ? 'Telegram calls apply to the next alert. Switch to dry-run before the next alert.'
-            : 'After 15 seconds, a Telegram user-to-user call will play the emergency voice alert. It cannot dial regular phone numbers.';
+            : 'Call Telegram now to place a direct call, or trigger an alert for a call after the 15-second countdown. Telegram calls cannot dial regular phone numbers.';
           help.className = 'text-xs leading-snug text-rose-300';
         } else if (!liveAvailable) {
           help.textContent = `Dry-run selected. Telegram calls unavailable: ${reason || 'Telegram user API access and a signed-in sender account are not configured on the server.'}`;
@@ -4634,10 +4644,24 @@
       async setCallMode(mode) {
         try {
           const result = await this.post('/api/call-mode', { mode });
-          this.renderCallMode(result.mode, result.liveAvailable, '', result.locked);
+          this.renderCallMode(result.mode, result.liveAvailable, '', result.locked, result.callInProgress);
         } catch (error) {
           this.renderCallMode();
           this.showCallStatus('error', `Could not change call mode: ${error.message}`);
+        }
+      },
+
+      async callTelegramNow() {
+        if (!this.connected || !this.liveAvailable || this.callMode !== 'live' || this.callInProgress) return;
+        this.callInProgress = true;
+        this.renderCallMode();
+        try {
+          const result = await this.post('/api/telegram/call');
+          this.showCallStatus(result.status, result.message);
+        } catch (error) {
+          this.callInProgress = false;
+          this.renderCallMode();
+          this.showCallStatus('error', `Could not start Telegram call: ${error.message}`);
         }
       },
 
@@ -4727,9 +4751,11 @@
             }
             this.renderCallMode();
           } else if (d.event === 'call-status') {
+            this.callInProgress = ['placing', 'accepted'].includes(d.status);
+            this.renderCallMode();
             this.showCallStatus(d.status, d.message);
           } else if (d.event === 'call-mode') {
-            this.renderCallMode(d.mode, d.liveAvailable, d.unavailableReason, d.locked);
+            this.renderCallMode(d.mode, d.liveAvailable, d.unavailableReason, d.locked, d.callInProgress);
           } else if (d.event === 'intervention') {
             if (d.temp !== undefined) MattressControls.setTemp(d.temp);
             if (d.angle !== undefined) MattressControls.setAngle(d.angle);
@@ -4741,6 +4767,7 @@
 
         es.onerror = () => {
           this.connected = false;
+          this.renderCallMode();
         };
       }
     };
