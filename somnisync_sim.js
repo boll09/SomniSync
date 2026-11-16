@@ -24,9 +24,9 @@ const crypto = require("node:crypto");
 const { spawn } = require("node:child_process");
 
 const CONFIG = Object.freeze({
-  telegramApiId: process.env.TELEGRAM_API_ID || "",
-  telegramApiHash: process.env.TELEGRAM_API_HASH || "",
-  telegramCallTo: process.env.TELEGRAM_CALL_TO || "",
+  telegramApiId: (process.env.TELEGRAM_API_ID || "").trim(),
+  telegramApiHash: (process.env.TELEGRAM_API_HASH || "").trim(),
+  telegramCallTo: (process.env.TELEGRAM_CALL_TO || "").trim(),
   pythonPath: process.env.TELEGRAM_PYTHON_PATH || (process.platform === "win32"
     ? path.join(__dirname, ".venv-telegram", "Scripts", "python.exe")
     : "python3"),
