@@ -16,6 +16,7 @@ COPY requirements-telegram-call.txt ./
 RUN pip3 install --no-cache-dir --break-system-packages -r requirements-telegram-call.txt
 
 COPY somnisync_sim.js somnisync_v2.html telegram_voice_call.py somnisync_emergency.wav ./
+COPY assets/ ./assets/
 
 EXPOSE 3000
 CMD ["node", "somnisync_sim.js"]

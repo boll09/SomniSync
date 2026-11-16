@@ -42,6 +42,7 @@ const CONFIG = Object.freeze({
 });
 
 const dashboardPath = path.join(__dirname, "somnisync_v2.html");
+const logoPath = path.join(__dirname, "assets", "somnisync-logo.png");
 const apiToken = crypto.randomBytes(32).toString("hex");
 
 let state = "NORMAL";
@@ -347,6 +348,26 @@ const server = http.createServer((request, response) => {
       telegramConfigured: !getTelegramConfigError(),
       telegramConfigError: getTelegramConfigError() || null,
       state,
+    });
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/assets/somnisync-logo.png") {
+    fs.readFile(logoPath, (error, image) => {
+      if (error) {
+        log(`Could not read SomniSync logo: ${error.message}`);
+        response.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        response.end("SomniSync logo could not be loaded.\n");
+        return;
+      }
+
+      response.writeHead(200, {
+        "Content-Type": "image/png",
+        "Content-Length": image.length,
+        "Cache-Control": "public, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+      });
+      response.end(image);
     });
     return;
   }
