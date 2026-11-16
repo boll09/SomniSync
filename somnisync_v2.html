@@ -2089,24 +2089,24 @@
   <!-- =====================================================================
        COLLAPSIBLE FLOATING PRESENTER CONTROL PANEL (BOTTOM-LEFT)
        ===================================================================== -->
-  <aside id="floatingPresenterPanel" class="fixed bottom-4 left-4 z-50">
+  <aside id="floatingPresenterPanel" class="fixed bottom-2 left-2 right-2 z-50 sm:bottom-4 sm:left-4 sm:right-auto">
     
     <!-- EXPANDED STATE -->
-    <div id="panelExpanded" class="w-72 glass-card p-4 border border-white/15 space-y-3.5 transition-all duration-300">
+    <div id="panelExpanded" class="w-full sm:w-80 max-h-[80vh] overflow-y-auto glass-card p-3 sm:p-4 border border-white/15 space-y-3 transition-all duration-300">
       
       <!-- Panel Header -->
       <div class="flex items-center justify-between pb-2 border-b border-white/10">
         <div class="flex items-center gap-1.5">
           <svg aria-hidden="true" class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M7 4v6m10-6v6M5 12h14v8H5zM8 16h3"/></svg>
-          <span class="text-xs font-bold text-white">Presenter Panel</span>
+          <span class="text-xs font-bold text-white">Quick controls</span>
         </div>
         <div class="flex items-center gap-2">
           <!-- Toggle Pill -->
-          <div class="px-2 py-0.5 rounded-full bg-teal-500/20 border border-teal-500/40 text-xs font-sans tabular-nums font-bold text-teal-300 flex items-center gap-1">
+          <div class="px-2 py-0.5 rounded-full bg-teal-500/20 border border-teal-500/40 text-[11px] font-sans tabular-nums font-bold text-teal-300 flex items-center gap-1">
             <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
             <span id="panelPillHr">68 bpm</span>
           </div>
-          <button type="button" aria-label="Collapse presenter panel" onclick="FloatingPanel.close()" class="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-0.5">
+          <button type="button" aria-label="Collapse quick controls" onclick="FloatingPanel.close()" class="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-0.5">
             ✕
           </button>
         </div>
@@ -2118,35 +2118,34 @@
           <span id="panelStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
           <span id="panelStatusLabel" class="text-slate-300 font-medium">Monitoring Normal</span>
         </div>
-        <span id="panelBpmVal" class="font-sans tabular-nums font-bold text-teal-300">68 BPM</span>
       </div>
 
       <fieldset id="callModeControls" class="space-y-1.5" disabled>
-        <legend class="text-xs font-bold text-slate-400 mb-1">Telegram emergency call</legend>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-          <label class="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 text-xs text-slate-300 has-[:checked]:border-amber-400/50 has-[:checked]:bg-amber-500/10 cursor-pointer">
+        <legend class="text-xs font-bold text-slate-400 mb-1">Call mode</legend>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 bg-white/[0.03] px-2 py-2 text-xs text-slate-300 has-[:checked]:border-amber-400/50 has-[:checked]:bg-amber-500/10 cursor-pointer">
             <input id="callModeDryRun" type="radio" name="callMode" value="dry-run" checked onchange="SimBridge.setCallMode(this.value)" class="accent-amber-400">
-            <span>Dry-run</span>
+            <span>Demo</span>
           </label>
-          <label id="callModeLiveLabel" class="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2 text-xs text-slate-300 has-[:checked]:border-rose-400/50 has-[:checked]:bg-rose-500/10 cursor-pointer">
+          <label id="callModeLiveLabel" class="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 bg-white/[0.03] px-2 py-2 text-xs text-slate-300 has-[:checked]:border-rose-400/50 has-[:checked]:bg-rose-500/10 cursor-pointer">
             <input id="callModeLive" type="radio" name="callMode" value="live" disabled onchange="SimBridge.setCallMode(this.value)" class="accent-rose-400">
-            <span>Telegram call</span>
+            <span>Live call</span>
           </label>
         </div>
-        <p id="callModeHelp" class="text-xs leading-snug text-slate-500" role="status" aria-live="polite">Dry-run is selected. No Telegram call will be placed.</p>
+        <p id="callModeHelp" class="text-xs leading-snug text-slate-500" role="status" aria-live="polite">Demo mode. No Telegram call will be placed.</p>
       </fieldset>
 
-      <button type="button" id="callTelegramNowBtn" onclick="SimBridge.callTelegramNow()" disabled class="w-full min-h-11 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold transition" aria-label="Call the configured Telegram recipient now">
+      <button type="button" id="callTelegramNowBtn" onclick="SimBridge.callTelegramNow()" disabled class="w-full min-h-11 px-3 py-2 rounded-xl border border-rose-500/40 bg-rose-600 hover:bg-rose-500 active:bg-rose-700 disabled:border-white/10 disabled:bg-white/5 disabled:text-slate-400 disabled:opacity-100 disabled:cursor-not-allowed text-white text-xs font-bold transition" aria-label="Call the configured Telegram recipient now">
         Call Telegram now
       </button>
 
       <!-- 2 Big Action Buttons -->
       <div class="grid grid-cols-1 gap-2">
         <button type="button" onclick="StateMachine.setState('emergency')" class="w-full py-2.5 px-3 rounded-xl bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white font-bold text-xs transition flex items-center justify-center gap-1.5">
-          <span> Trigger alert</span>
+          <span>Start emergency alert</span>
         </button>
-        <button type="button" onclick="StateMachine.setState('normal')" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition border border-white/10 flex items-center justify-center gap-1.5">
-          <span> Return to normal</span>
+        <button type="button" id="panelReturnNormalBtn" onclick="StateMachine.setState('normal')" class="hidden w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition border border-white/10 flex items-center justify-center gap-1.5">
+          <span>Return to normal</span>
         </button>
       </div>
 
@@ -2165,21 +2164,20 @@
       </div>
       <p id="panelCallStatus" class="hidden text-xs leading-tight text-slate-300" role="status" aria-live="polite"></p>
 
-      <!-- Scenario Selector Quick Links -->
-      <div class="pt-2 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
-        <button type="button" onclick="StateMachine.setState('autopilot')" class="py-1 px-2 rounded-lg bg-indigo-950/60 hover:bg-indigo-900 border border-indigo-500/30 text-xs font-semibold text-indigo-300 text-center transition">
-           Step 3: Act (Key 3)
-        </button>
-        <button type="button" onclick="StateMachine.setState('morning')" class="py-1 px-2 rounded-lg bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-500/30 text-xs font-semibold text-emerald-300 text-center transition">
-           Morning (Key 4)
-        </button>
-      </div>
-
-      <!-- Presenter Hotkey Hints -->
-      <div class="pt-2 border-t border-white/5 text-xs font-sans tabular-nums text-slate-400 flex items-center justify-between">
-        <span>Keys: [1] [2] [3] [4]</span>
-        <span>[Space] Demo • [P] Hide</span>
-      </div>
+      <details class="pt-2 border-t border-white/10">
+        <summary class="cursor-pointer list-none text-xs font-semibold text-slate-400 hover:text-slate-200">
+          More controls <span aria-hidden="true" class="float-right">+</span>
+        </summary>
+        <div class="grid grid-cols-2 gap-1.5 pt-2">
+          <button type="button" onclick="StateMachine.setState('autopilot')" class="py-2 px-2 rounded-lg bg-indigo-950/60 hover:bg-indigo-900 border border-indigo-500/30 text-xs font-semibold text-indigo-300 text-center transition">
+            Step 3: Act
+          </button>
+          <button type="button" onclick="StateMachine.setState('morning')" class="py-2 px-2 rounded-lg bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-500/30 text-xs font-semibold text-emerald-300 text-center transition">
+            Morning
+          </button>
+        </div>
+        <p class="pt-2 text-xs font-sans tabular-nums text-slate-500">Keys 1–4 · Space: demo · P: hide</p>
+      </details>
 
     </div>
 
@@ -3342,14 +3340,14 @@
       updateStatus(state, hr) {
         const dot = document.getElementById('panelStatusDot');
         const label = document.getElementById('panelStatusLabel');
-        const bpmVal = document.getElementById('panelBpmVal');
+        const returnButton = document.getElementById('panelReturnNormalBtn');
         const pillHr = document.getElementById('panelPillHr');
         const collapsedHr = document.getElementById('collapsedLiveHr');
         const expanded = document.getElementById('panelExpanded');
 
         if (pillHr) pillHr.textContent = `${hr} bpm`;
         if (collapsedHr) collapsedHr.textContent = `${hr}`;
-        if (bpmVal) bpmVal.textContent = `${hr} BPM`;
+        if (returnButton) returnButton.classList.toggle('hidden', state === 'normal');
 
         if (state === 'emergency') {
           if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500 ';
@@ -4629,14 +4627,14 @@
         }
         if (mode === 'live') {
           help.textContent = StateMachine.currentState === 'autopilot'
-            ? 'Telegram calls apply to the next alert. Switch to dry-run before the next alert.'
-            : 'Call Telegram now to place a direct call, or trigger an alert for a call after the 15-second countdown. Telegram calls cannot dial regular phone numbers.';
+            ? 'Live calls apply to the next alert. Switch to Demo first to prevent calls.'
+            : 'Live calls enabled. Call now or start an alert (15-second countdown). Telegram calls reach Telegram accounts only.';
           help.className = 'text-xs leading-snug text-rose-300';
         } else if (!liveAvailable) {
-          help.textContent = `Dry-run selected. Telegram calls unavailable: ${reason || 'Telegram user API access and a signed-in sender account are not configured on the server.'}`;
+          help.textContent = `Demo mode. Live calls unavailable: ${reason || 'Telegram user API access and a signed-in sender account are not configured on the server.'}`;
           help.className = 'text-xs leading-snug text-amber-300';
         } else {
-          help.textContent = 'Dry-run is selected. No Telegram call will be placed.';
+          help.textContent = 'Demo mode. No Telegram call will be placed.';
           help.className = 'text-xs leading-snug text-slate-400';
         }
       },
